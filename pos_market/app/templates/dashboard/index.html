@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Gösterge Paneli{% endblock %}
+{% block page_title %}Gösterge Paneli{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+
+  <!-- Kasa uyarısı -->
+  {% if not open_session %}
+  <div class="alert alert-warning d-flex align-items-center">
+    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+    <div>Kasa açılmamış! <a href="{{ url_for('cash.open_session') }}" class="alert-link">Kasayı aç</a></div>
+  </div>
+  {% endif %}
+
+  <!-- KPI kartları -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="kpi-card kpi-blue">
+        <div class="kpi-icon"><i class="bi bi-currency-dollar"></i></div>
+        <div class="kpi-value">{{ "%.2f"|format(today_revenue) }} ₺</div>
+        <div class="kpi-label">Bugünkü Ciro</div>
+        <div class="kpi-sub">{{ today_count }} satış</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+        <div class="kpi-value">{{ "%.2f"|format(month_revenue) }} ₺</div>
+        <div class="kpi-label">Aylık Ciro</div>
+        <div class="kpi-sub">{{ today.strftime('%B %Y') }}</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card kpi-red">
+        <div class="kpi-icon"><i class="bi bi-wallet2"></i></div>
+        <div class="kpi-value">{{ "%.2f"|format(month_expense_total) }} ₺</div>
+        <div class="kpi-label">Aylık Gider</div>
+        <div class="kpi-sub">Bu ay</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="kpi-card kpi-orange">
+        <div class="kpi-icon"><i class="bi bi-exclamation-circle"></i></div>
+        <div class="kpi-value">{{ low_stock }}</div>
+        <div class="kpi-label">Kritik Stok</div>
+        <div class="kpi-sub"><a href="{{ url_for('stock.index', filter='low') }}" class="text-white">Görüntüle</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grafik + Top Ürünler -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-8">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-bar-chart-line me-1"></i> Son 7 Gün Satış</span>
+        </div>
+        <div class="card-body">
+          <canvas id="salesChart" height="100"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header"><i class="bi bi-trophy me-1"></i> En Çok Satılan (Bu Ay)</div>
+        <div class="card-body p-0">
+          <ul class="list-group list-group-flush">
+            {% for name, qty in top_products %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span class="text-truncate me-2">{{ name }}</span>
+              <span class="badge bg-primary rounded-pill">{{ "%.1f"|format(qty) }}</span>
+            </li>
+            {% else %}
+            <li class="list-group-item text-muted">Henüz satış yok</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hızlı erişim + Bildirimler -->
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-lightning me-1"></i> Hızlı Erişim</div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-6"><a href="{{ url_for('pos.index') }}" class="btn btn-outline-primary w-100"><i class="bi bi-cart3 me-1"></i>Yeni Satış</a></div>
+            <div class="col-6"><a href="{{ url_for('returns.find_sale') }}" class="btn btn-outline-warning w-100"><i class="bi bi-arrow-return-left me-1"></i>İade Yap</a></div>
+            <div class="col-6"><a href="{{ url_for('products.add') }}" class="btn btn-outline-success w-100"><i class="bi bi-plus-circle me-1"></i>Ürün Ekle</a></div>
+            <div class="col-6"><a href="{{ url_for('reports.daily') }}" class="btn btn-outline-info w-100"><i class="bi bi-file-earmark-bar-graph me-1"></i>Günlük Rapor</a></div>
+            <div class="col-6"><a href="{{ url_for('customers.add') }}" class="btn btn-outline-secondary w-100"><i class="bi bi-person-plus me-1"></i>Müşteri Ekle</a></div>
+            <div class="col-6"><a href="{{ url_for('purchases.add') }}" class="btn btn-outline-dark w-100"><i class="bi bi-basket3 me-1"></i>Sipariş Ver</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between">
+          <span><i class="bi bi-bell me-1"></i> Bildirimler</span>
+          <a href="{{ url_for('notifications.mark_all_read') }}" class="btn btn-sm btn-outline-secondary" onclick="return confirm('Tümünü okundu işaretle?')">Tümünü Oku</a>
+        </div>
+        <div class="card-body p-0" style="max-height:260px;overflow-y:auto;">
+          <ul class="list-group list-group-flush">
+            {% for n in notifications %}
+            <li class="list-group-item list-group-item-action {% if not n.is_read %}fw-semibold{% endif %}">
+              <div class="d-flex justify-content-between">
+                <span><i class="bi bi-dot text-danger"></i>{{ n.title }}</span>
+                <small class="text-muted">{{ n.created_at.strftime('%H:%M') }}</small>
+              </div>
+              <small class="text-muted">{{ n.message }}</small>
+            </li>
+            {% else %}
+            <li class="list-group-item text-muted">Bildirim yok</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('salesChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|tojson }},
+    datasets: [{
+      label: 'Satış (₺)',
+      data: {{ chart_data|tojson }},
+      backgroundColor: 'rgba(13,110,253,0.7)',
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+</script>
+{% endblock %}

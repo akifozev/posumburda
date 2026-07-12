@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}Ürün Detayı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body text-center">
+          {% if product.image %}
+          <img src="{{ url_for('static', filename='uploads/' + product.image) }}" class="img-fluid rounded mb-3" style="max-height:200px">
+          {% else %}
+          <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3" style="height:150px">
+            <i class="bi bi-box-seam text-muted" style="font-size:3rem"></i>
+          </div>
+          {% endif %}
+          <h5>{{ product.name }}</h5>
+          <p class="text-muted small mb-1">{{ product.barcode or 'Barkod yok' }}</p>
+          {% if product.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}
+          {% if product.is_featured %}<span class="badge bg-warning text-dark">⭐ Sık Satılan</span>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Kategori</span><strong>{{ product.category.name if product.category else '—' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Marka</span><strong>{{ product.brand.name if product.brand else '—' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Tedarikçi</span><strong>{{ product.supplier.name if product.supplier else '—' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Birim</span><strong>{{ product.unit }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Raf</span><strong>{{ product.shelf_number or '—' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>SKT</span><strong>{{ product.expiry_date.strftime('%d.%m.%Y') if product.expiry_date else '—' }}</strong></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="row g-3 mb-3">
+        <div class="col-4"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(product.purchase_price) }} ₺</div><div class="kpi-label">Alış Fiyatı</div></div></div>
+        <div class="col-4"><div class="kpi-card kpi-green"><div class="kpi-value">{{ "%.2f"|format(product.sale_price) }} ₺</div><div class="kpi-label">Satış Fiyatı</div></div></div>
+        <div class="col-4"><div class="kpi-card {% if product.stock_quantity <= 0 %}kpi-red{% elif product.stock_quantity <= product.critical_stock %}kpi-orange{% else %}kpi-green{% endif %}">
+          <div class="kpi-value">{{ product.stock_quantity }} {{ product.unit }}</div><div class="kpi-label">Mevcut Stok</div>
+        </div></div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between">
+          <span><i class="bi bi-clock-history me-1"></i>Stok Hareketleri</span>
+          <a href="{{ url_for('stock.adjust', pid=product.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-plus"></i> Stok Gir</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive" style="max-height:350px">
+            <table class="table table-sm mb-0">
+              <thead class="table-light sticky-top"><tr><th>Tarih</th><th>Tür</th><th>Kullanıcı</th><th class="text-end">Miktar</th><th class="text-end">Sonraki</th><th>Not</th></tr></thead>
+              <tbody>
+                {% for m in movements %}
+                <tr>
+                  <td><small>{{ m.created_at.strftime('%d.%m %H:%M') }}</small></td>
+                  <td>
+                    {% set type_labels = {'sale':'Satış','purchase':'Alım','return':'İade','adjustment':'Düzeltme','waste':'Zayi','damaged':'Bozuk','transfer':'Transfer'} %}
+                    <span class="badge {% if m.quantity < 0 %}bg-danger{% else %}bg-success{% endif %}">
+                      {{ type_labels.get(m.type, m.type) }}
+                    </span>
+                  </td>
+                  <td><small>{{ m.user.full_name if m.user else '—' }}</small></td>
+                  <td class="text-end {% if m.quantity < 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ '%+.3f'|format(m.quantity) }}
+                  </td>
+                  <td class="text-end fw-semibold">{{ m.after_qty }}</td>
+                  <td><small class="text-muted">{{ m.note or m.reference or '' }}</small></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted">Hareket yok</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-3">
+    <a href="{{ url_for('products.edit', pid=product.id) }}" class="btn btn-primary"><i class="bi bi-pencil me-1"></i>Düzenle</a>
+    <a href="{{ url_for('products.index') }}" class="btn btn-secondary">Geri</a>
+  </div>
+</div>
+{% endblock %}

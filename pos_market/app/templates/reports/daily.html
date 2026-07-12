@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Günlük Rapor{% endblock %}
+{% block page_title %}Günlük Satış Raporu{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <!-- Tarih seçici -->
+  <div class="card shadow-sm mb-3">
+    <div class="card-body p-2">
+      <form class="d-flex gap-2 align-items-center">
+        <label class="form-label mb-0 fw-semibold">Tarih:</label>
+        <input type="date" name="date" class="form-control" style="width:180px" value="{{ target_date.isoformat() }}">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-filter"></i> Getir</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(total) }} ₺</div><div class="kpi-label">Toplam Ciro</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-green"><div class="kpi-value">{{ count }}</div><div class="kpi-label">Satış Adedi</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-orange"><div class="kpi-value">{{ "%.2f"|format(return_total) }} ₺</div><div class="kpi-label">İade Toplamı</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-red"><div class="kpi-value">{{ "%.2f"|format(expenses) }} ₺</div><div class="kpi-label">Giderler</div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <!-- Ödeme yöntemi -->
+    <div class="col-md-5">
+      <div class="card shadow-sm h-100">
+        <div class="card-header"><i class="bi bi-pie-chart me-1"></i>Ödeme Yöntemi Dağılımı</div>
+        <div class="card-body">
+          <canvas id="payChart" height="200"></canvas>
+          <ul class="list-group list-group-flush mt-3">
+            {% for method, amount in pay_summary %}
+            {% set method_labels = {'cash':'Nakit','card_credit':'Kredi Kartı','card_debit':'Banka Kartı','qr':'QR','credit_account':'Veresiye','gift_voucher':'Hediye Çeki'} %}
+            <li class="list-group-item d-flex justify-content-between">
+              <span>{{ method_labels.get(method, method) }}</span>
+              <strong>{{ "%.2f"|format(amount) }} ₺</strong>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Satış listesi -->
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header">Günün Satışları</div>
+        <div class="card-body p-0" style="max-height:400px;overflow-y:auto">
+          <table class="table table-sm mb-0">
+            <thead class="table-light sticky-top"><tr><th>Saat</th><th>Satış No</th><th>Kasiyer</th><th class="text-end">Tutar</th></tr></thead>
+            <tbody>
+              {% for s in sales %}
+              <tr>
+                <td>{{ s.created_at.strftime('%H:%M') }}</td>
+                <td><a href="{{ url_for('pos.receipt', sale_id=s.id) }}"><code>{{ s.sale_number }}</code></a></td>
+                <td>{{ s.cashier.full_name or s.cashier.username }}</td>
+                <td class="text-end">{{ "%.2f"|format(s.total) }} ₺</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-3">Bu tarihte satış yok.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const payData = {{ pay_summary | tojson(default=lambda x: list(x)) }};
+const labels  = payData.map(p => ({cash:'Nakit',card_credit:'Kredi Kartı',card_debit:'Banka Kartı',qr:'QR',credit_account:'Veresiye',gift_voucher:'Hediye Çeki'}[p[0]] || p[0]));
+const values  = payData.map(p => p[1]);
+if (payData.length) {
+  new Chart(document.getElementById('payChart'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: ['#0d6efd','#198754','#fd7e14','#dc3545','#ffc107','#6f42c1'] }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+</script>
+{% endblock %}

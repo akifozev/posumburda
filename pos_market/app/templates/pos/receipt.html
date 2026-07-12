@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Fiş #{{ sale.sale_number }}{% endblock %}
+{% block page_title %}Fiş{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="text-center mb-3">
+            <h5 class="fw-bold">{{ store.name }}</h5>
+            <small class="text-muted">{{ store.address }}</small><br>
+            <small class="text-muted">Tel: {{ store.phone }}</small><br>
+            <small class="text-muted">VKN: {{ store.tax_no }}</small>
+          </div>
+          <hr class="dashed">
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Fiş No:</span><strong>{{ sale.sale_number }}</strong>
+          </div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Tarih:</span><span>{{ sale.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+          </div>
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Kasiyer:</span><span>{{ sale.cashier.full_name or sale.cashier.username }}</span>
+          </div>
+          {% if sale.customer %}
+          <div class="d-flex justify-content-between small mb-1">
+            <span>Müşteri:</span><span>{{ sale.customer.name }}</span>
+          </div>
+          {% endif %}
+          <hr class="dashed">
+
+          <table class="table table-sm mb-2">
+            <thead><tr><th>Ürün</th><th class="text-end">Adet</th><th class="text-end">Tutar</th></tr></thead>
+            <tbody>
+              {% for item in sale.items %}
+              <tr>
+                <td>
+                  {{ item.product.name }}
+                  {% if item.note %}<br><small class="text-muted">{{ item.note }}</small>{% endif %}
+                </td>
+                <td class="text-end">{{ item.quantity }} {{ item.product.unit }}</td>
+                <td class="text-end">{{ "%.2f"|format(item.line_total) }} ₺</td>
+              </tr>
+              {% if item.discount_amount > 0 %}
+              <tr class="text-danger">
+                <td colspan="2" class="text-end small">İndirim</td>
+                <td class="text-end small">-{{ "%.2f"|format(item.discount_amount) }} ₺</td>
+              </tr>
+              {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+          <hr class="dashed">
+          <div class="d-flex justify-content-between small"><span>Ara Toplam</span><span>{{ "%.2f"|format(sale.subtotal) }} ₺</span></div>
+          {% if sale.discount_amount > 0 %}
+          <div class="d-flex justify-content-between small text-danger"><span>Toplam İndirim</span><span>-{{ "%.2f"|format(sale.discount_amount) }} ₺</span></div>
+          {% endif %}
+          <div class="d-flex justify-content-between small"><span>KDV</span><span>{{ "%.2f"|format(sale.vat_amount) }} ₺</span></div>
+          <div class="d-flex justify-content-between fw-bold fs-5 mt-1">
+            <span>TOPLAM</span><span>{{ "%.2f"|format(sale.total) }} ₺</span>
+          </div>
+          <hr class="dashed">
+
+          {% for pay in sale.payments %}
+          <div class="d-flex justify-content-between small">
+            <span>
+              {% if pay.method == 'cash' %}Nakit
+              {% elif pay.method == 'card_credit' %}Kredi Kartı
+              {% elif pay.method == 'card_debit' %}Banka Kartı
+              {% elif pay.method == 'qr' %}QR Ödeme
+              {% elif pay.method == 'credit_account' %}Veresiye
+              {% elif pay.method == 'gift_voucher' %}Hediye Çeki
+              {% else %}{{ pay.method }}{% endif %}
+            </span>
+            <span>{{ "%.2f"|format(pay.amount) }} ₺</span>
+          </div>
+          {% if pay.change_amount > 0 %}
+          <div class="d-flex justify-content-between small text-success fw-semibold">
+            <span>Para Üstü</span><span>{{ "%.2f"|format(pay.change_amount) }} ₺</span>
+          </div>
+          {% endif %}
+          {% endfor %}
+          <hr class="dashed">
+
+          <p class="text-center small text-muted mb-0">Bizi tercih ettiğiniz için teşekkürler!</p>
+          {% if sale.note %}
+          <p class="text-center small mt-1">{{ sale.note }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mt-3 d-flex gap-2 justify-content-center">
+        <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Yazdır</button>
+        <a href="{{ url_for('pos.index') }}" class="btn btn-success"><i class="bi bi-cart-plus me-1"></i>Yeni Satış</a>
+        <a href="{{ url_for('pos.history') }}" class="btn btn-outline-secondary"><i class="bi bi-receipt me-1"></i>Geçmiş</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

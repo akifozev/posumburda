@@ -1,0 +1,173 @@
+═══════════════════════════════════════════════════════════
+   MARKET POS MASAÜSTÜ UYGULAMASI - ÖNEMLİ BİLGİLER
+═══════════════════════════════════════════════════════════
+
+📦 KURULUM ADIMLARI (Sırayla yapın!)
+═══════════════════════════════════════════════════════════
+
+1. Python Kontrolü
+   Komut: python --version
+   Gerekli: Python 3.9 veya üzeri
+
+2. Bağımlılıkları Yükle
+   Komut: pip install -r requirements.txt
+   Süre: ~2-3 dakika
+
+3. Veritabanını Oluştur
+   Komut: python init_db.py
+   Bu komut örnek verileri de ekler!
+
+4. Uygulamayı Başlat
+   Windows: BASLAT.bat (çift tıkla)
+   Diğer: python main.py
+
+═══════════════════════════════════════════════════════════
+👤 GİRİŞ BİLGİLERİ
+═══════════════════════════════════════════════════════════
+
+Kullanıcı: admin
+Şifre: 123456
+Rol: Yönetici (Tüm yetkilere sahip)
+
+Diğer kullanıcılar:
+- kasiyer1 / 123456 (Kasiyer)
+- depo1 / 123456 (Depo)
+- muhasebe1 / 123456 (Muhasebe)
+
+═══════════════════════════════════════════════════════════
+✨ ANA ÖZELLİKLER
+═══════════════════════════════════════════════════════════
+
+✅ POS Satış Ekranı
+   • Barkod okuma
+   • Sepet yönetimi  
+   • Çoklu ödeme (Nakit, Kart, Veresiye)
+   • Fiş yazdırma
+
+✅ Dashboard
+   • Günlük/Aylık satış özeti
+   • KPI kartları
+   • En son satışlar
+
+✅ Ürün Yönetimi
+   • CRUD işlemleri
+   • Barkod sistemi
+   • Stok takibi
+   • Kategori/Marka
+
+✅ Stok Yönetimi
+   • Stok hareketi logları
+   • Kritik stok uyarısı
+   • SKT takibi
+
+✅ Müşteri & Veresiye
+   • Müşteri kartları
+   • Veresiye borç takibi
+   • Ödeme tahsilatı
+
+✅ Kampanya Sistemi
+   • % İndirim
+   • Sabit tutar indirim
+   • 2 Al 1 Öde
+   • Kupon kodları
+
+✅ Kasa Yönetimi
+   • Açılış/Kapanış
+   • Para ekleme/çıkarma
+   • Gün sonu raporu
+
+✅ Raporlar
+   • Günlük satış
+   • Aylık performans
+   • Kasiyer raporu
+   • Stok değer raporu
+
+═══════════════════════════════════════════════════════════
+🗂️ KLASÖR YAPISI
+═══════════════════════════════════════════════════════════
+
+pos_desktop/
+├── data/              → Veritabanı (pos.db)
+├── resources/         → İkonlar, stiller
+├── src/
+│   ├── models/       → 24 veritabanı modeli
+│   ├── ui/
+│   │   ├── windows/  → Ana pencereler (Login, Main, Dashboard, POS)
+│   │   ├── dialogs/  → Dialog pencereleri
+│   │   └── widgets/  → Özel widget'lar
+│   └── utils/        → Yardımcı fonksiyonlar
+├── main.py           → Ana uygulama
+├── init_db.py        → Veritabanı başlatma
+└── BASLAT.bat        → Hızlı başlatma (Windows)
+
+═══════════════════════════════════════════════════════════
+🔒 GÜVENLİK ÖNERİLERİ
+═══════════════════════════════════════════════════════════
+
+⚠️ ÖNEMLİ: İlk kullanımda mutlaka yapın!
+
+1. Tüm şifreleri değiştirin
+   Ayarlar > Kullanıcılar > Şifre Değiştir
+
+2. Demo verileri silin
+   Gerçek kullanıma başlamadan önce
+   örnek ürün/müşteri verilerini temizleyin
+
+3. Düzenli yedekleme
+   data/pos.db dosyasını düzenli kopyalayın
+
+4. Admin şifresini güçlü yapın
+   Minimum 8 karakter, sayı ve harf
+
+═══════════════════════════════════════════════════════════
+🛠️ SORUN GİDERME
+═══════════════════════════════════════════════════════════
+
+❌ "ModuleNotFoundError" hatası
+   → pip install -r requirements.txt
+
+❌ "Database error" hatası
+   → python init_db.py (veritabanını yeniden oluştur)
+
+❌ Uygulama açılmıyor
+   → Python 3.9+ olduğundan emin olun
+   → Bağımlılıkları yeniden yükleyin
+
+❌ "Kasa kapalı" uyarısı
+   → Kasa modülünden kasayı açın
+   → Satış için kasa açık olmalı!
+
+═══════════════════════════════════════════════════════════
+📞 DESTEK
+═══════════════════════════════════════════════════════════
+
+📖 Detaylı Kurulum: KURULUM.md
+📚 Dokümantasyon: README.md
+🐛 Hata/Soru: GitHub Issues
+
+═══════════════════════════════════════════════════════════
+🎯 İLK KULLANIMDA YAPILACAKLAR
+═══════════════════════════════════════════════════════════
+
+1. ✅ Şirket bilgilerini girin
+   Ayarlar > Genel > Şirket Bilgileri
+
+2. ✅ Kasayı açın
+   Kasa > Kasa Aç > Başlangıç parası girin
+
+3. ✅ İlk ürünü ekleyin
+   Ürünler > Yeni Ürün > Bilgileri doldurun
+
+4. ✅ İlk satışı yapın
+   Satış (POS) > Barkodu okutun > Ödeme yöntemi seçin
+
+5. ✅ Fiş yazdırın
+   Satış sonrası otomatik fiş çıkar
+
+═══════════════════════════════════════════════════════════
+
+🎉 İyi kullanımlar dileriz!
+
+Sorularınız için: support@pos.com
+
+═══════════════════════════════════════════════════════════

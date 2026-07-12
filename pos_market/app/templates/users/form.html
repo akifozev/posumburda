@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Kullanıcı Düzenle' if action == 'edit' else 'Yeni Kullanıcı' }}{% endblock %}
+{% block page_title %}{{ 'Kullanıcı Düzenle' if action == 'edit' else 'Yeni Kullanıcı Ekle' }}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <form method="POST">
+            <div class="mb-3">
+              <label class="form-label">Kullanıcı Adı <span class="text-danger">*</span></label>
+              <input type="text" name="username" class="form-control"
+                     value="{{ user.username if user else '' }}"
+                     {% if action == 'edit' %}readonly{% endif %} required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Ad Soyad</label>
+              <input type="text" name="full_name" class="form-control"
+                     value="{{ user.full_name if user else '' }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">E-posta</label>
+              <input type="email" name="email" class="form-control"
+                     value="{{ user.email if user else '' }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Rol</label>
+              <select name="role" class="form-select">
+                <option value="cashier"    {% if user and user.role == 'cashier'    %}selected{% endif %}>Kasiyer</option>
+                <option value="warehouse"  {% if user and user.role == 'warehouse'  %}selected{% endif %}>Depo Sorumlusu</option>
+                <option value="accountant" {% if user and user.role == 'accountant' %}selected{% endif %}>Muhasebe</option>
+                <option value="admin"      {% if user and user.role == 'admin'      %}selected{% endif %}>Yönetici</option>
+              </select>
+              <div class="form-text">
+                <strong>Kasiyer:</strong> Satış yapabilir, ürün düzenleyemez.<br>
+                <strong>Depo:</strong> Stok ve ürün yönetimi yapabilir.<br>
+                <strong>Muhasebe:</strong> Raporları ve veresiyeyi görebilir.<br>
+                <strong>Yönetici:</strong> Tüm yetkiler.
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">
+                {% if action == 'edit' %}Yeni Şifre (Boş bırakılırsa değişmez){% else %}Şifre <span class="text-danger">*</span>{% endif %}
+              </label>
+              <input type="password" name="{% if action == 'edit' %}new_password{% else %}password{% endif %}"
+                     class="form-control" minlength="6" {% if action != 'edit' %}required{% endif %}>
+            </div>
+            {% if action == 'edit' %}
+            <div class="mb-3">
+              <div class="form-check form-switch">
+                <input type="checkbox" name="is_active" class="form-check-input" id="isActive"
+                       {% if user and user.is_active %}checked{% endif %}>
+                <label class="form-check-label" for="isActive">Aktif</label>
+              </div>
+            </div>
+            {% endif %}
+            <div class="d-flex gap-2 mt-4">
+              <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+              <a href="{{ url_for('users.index') }}" class="btn btn-secondary">İptal</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

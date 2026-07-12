@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}SKT Uyarıları{% endblock %}
+{% block page_title %}Son Kullanma Tarihi Yaklaşan Ürünler{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>Aşağıdaki ürünlerin son kullanma tarihi <strong>30 gün</strong> içinde dolmaktadır.</div>
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Ürün</th><th>Barkod</th><th>Kategori</th><th class="text-end">Stok</th><th>SKT</th><th>Kalan Gün</th></tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            {% set days = (p.expiry_date - today).days %}
+            <tr class="{% if days <= 7 %}table-danger{% elif days <= 14 %}table-warning{% endif %}">
+              <td><strong>{{ p.name }}</strong></td>
+              <td><code>{{ p.barcode or '—' }}</code></td>
+              <td>{{ p.category.name if p.category else '—' }}</td>
+              <td class="text-end">{{ p.stock_quantity }} {{ p.unit }}</td>
+              <td>{{ p.expiry_date.strftime('%d.%m.%Y') }}</td>
+              <td>
+                <span class="badge {% if days <= 7 %}bg-danger{% elif days <= 14 %}bg-warning text-dark{% else %}bg-info{% endif %} fs-6">
+                  {{ days }} gün
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">SKT yaklaşan ürün yok.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

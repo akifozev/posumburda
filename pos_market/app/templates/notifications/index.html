@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Bildirimler{% endblock %}
+{% block page_title %}Bildirimler{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="d-flex justify-content-end mb-3">
+    <form action="{{ url_for('notifications.mark_all_read') }}" method="POST"
+          onsubmit="return confirm('Tüm bildirimleri okundu olarak işaretle?')">
+      <button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check-all me-1"></i>Tümünü Okundu İşaretle</button>
+    </form>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      {% set type_icons = {'low_stock':'exclamation-triangle text-warning','out_of_stock':'x-circle text-danger','expiry':'calendar-x text-orange','overdue_credit':'credit-card2-back text-danger','suspicious_cancel':'shield-exclamation text-danger','excess_return':'arrow-return-left text-warning','large_discount':'percent text-info','cash_not_opened':'cash-coin text-warning'} %}
+      {% for n in notifications %}
+      <div class="d-flex align-items-start p-3 border-bottom {% if not n.is_read %}bg-light{% endif %}">
+        <div class="me-3 mt-1">
+          <i class="bi bi-{{ type_icons.get(n.type, 'bell') }} fs-5"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between">
+            <strong class="{% if not n.is_read %}text-dark{% else %}text-muted{% endif %}">{{ n.title }}</strong>
+            <small class="text-muted ms-3 text-nowrap">{{ n.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+          </div>
+          <div class="text-muted small">{{ n.message }}</div>
+        </div>
+        {% if not n.is_read %}
+        <button class="btn btn-sm btn-link text-muted ms-2" onclick="markRead({{ n.id }}, this)" title="Okundu işaretle">
+          <i class="bi bi-check2"></i>
+        </button>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-5">
+        <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>Bildirim yok
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function markRead(id, btn) {
+  fetch(`/notifications/read/${id}`, {method:'POST'})
+    .then(r => r.json())
+    .then(d => { if (d.success) { btn.closest('.d-flex').classList.remove('bg-light'); btn.remove(); } });
+}
+</script>
+{% endblock %}

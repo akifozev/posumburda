@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Veresiye Ödeme — {{ customer.name }}{% endblock %}
+{% block page_title %}Veresiye Ödeme Al{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body text-center">
+          <h5>{{ customer.name }}</h5>
+          <p class="text-muted small mb-2">{{ customer.phone or '' }}</p>
+          <div class="fs-3 fw-bold text-danger">{{ "%.2f"|format(customer.credit_balance) }} ₺</div>
+          <div class="text-muted small">Kalan Borç</div>
+          {% if customer.credit_limit > 0 %}
+          <div class="mt-2">
+            <div class="progress" style="height:8px">
+              <div class="progress-bar bg-danger" style="width:{{ [customer.credit_balance / customer.credit_limit * 100, 100] | min }}%"></div>
+            </div>
+            <small class="text-muted">Limit: {{ "%.2f"|format(customer.credit_limit) }} ₺</small>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-header">Ödeme Al</div>
+        <div class="card-body">
+          <form method="POST">
+            <div class="mb-3">
+              <label class="form-label">Tutar (₺)</label>
+              <input type="number" name="amount" class="form-control form-control-lg" step="0.01" min="0.01"
+                     max="{{ customer.credit_balance }}" placeholder="0.00" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Son Ödeme Tarihi</label>
+              <input type="date" name="due_date" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Not</label>
+              <input type="text" name="note" class="form-control" placeholder="İsteğe bağlı...">
+            </div>
+            <button type="submit" class="btn btn-success w-100 btn-lg">Ödemeyi Kaydet</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header">İşlem Geçmişi</div>
+        <div class="card-body p-0" style="max-height:500px;overflow-y:auto">
+          <table class="table table-sm mb-0">
+            <thead class="table-light sticky-top"><tr><th>Tarih</th><th>Tür</th><th class="text-end">Tutar</th><th class="text-end">Bakiye</th><th>Not</th></tr></thead>
+            <tbody>
+              {% for t in txns %}
+              <tr class="{% if t.type == 'debt' %}table-danger{% else %}table-success{% endif %}">
+                <td>{{ t.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                <td>{% if t.type == 'debt' %}<span class="badge bg-danger">Borç</span>{% else %}<span class="badge bg-success">Ödeme</span>{% endif %}</td>
+                <td class="text-end">{{ "%.2f"|format(t.amount) }} ₺</td>
+                <td class="text-end fw-semibold">{{ "%.2f"|format(t.balance) }} ₺</td>
+                <td><small>{{ t.note or '' }}</small></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-3">İşlem yok</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

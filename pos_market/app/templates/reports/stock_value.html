@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Stok Değeri{% endblock %}
+{% block page_title %}Stok Değeri Raporu{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(total_cost) }} ₺</div><div class="kpi-label">Toplam Maliyet (Alış)</div></div></div>
+    <div class="col-md-4"><div class="kpi-card kpi-green"><div class="kpi-value">{{ "%.2f"|format(total_value) }} ₺</div><div class="kpi-label">Toplam Değer (Satış)</div></div></div>
+    <div class="col-md-4"><div class="kpi-card kpi-orange"><div class="kpi-value">{{ "%.2f"|format(total_value - total_cost) }} ₺</div><div class="kpi-label">Potansiyel Kâr</div></div></div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between">
+      <span><i class="bi bi-box-seam me-1"></i>Stok Değeri Detayı</span>
+      <button onclick="window.print()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-printer"></i></button>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Ürün</th><th>Kategori</th><th class="text-end">Stok</th><th class="text-end">Alış Fiyatı</th><th class="text-end">Satış Fiyatı</th><th class="text-end">Maliyet</th><th class="text-end">Değer</th></tr>
+          </thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td>{{ p.name }}</td>
+              <td>{{ p.category.name if p.category else '—' }}</td>
+              <td class="text-end">{{ p.stock_quantity }} {{ p.unit }}</td>
+              <td class="text-end">{{ "%.2f"|format(p.purchase_price) }} ₺</td>
+              <td class="text-end">{{ "%.2f"|format(p.sale_price) }} ₺</td>
+              <td class="text-end">{{ "%.2f"|format(p.purchase_price * p.stock_quantity) }} ₺</td>
+              <td class="text-end fw-semibold text-success">{{ "%.2f"|format(p.sale_price * p.stock_quantity) }} ₺</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot class="table-light fw-bold">
+            <tr>
+              <td colspan="5" class="text-end">TOPLAM</td>
+              <td class="text-end text-primary">{{ "%.2f"|format(total_cost) }} ₺</td>
+              <td class="text-end text-success">{{ "%.2f"|format(total_value) }} ₺</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

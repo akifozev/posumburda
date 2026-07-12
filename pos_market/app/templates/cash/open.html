@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Kasayı Aç{% endblock %}
+{% block page_title %}Kasa Açılışı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3">
+  <div class="row justify-content-center mt-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white"><i class="bi bi-cash-coin me-2"></i>Kasa Açılışı</div>
+        <div class="card-body">
+          <p class="text-muted">Kasayı açmadan önce başlangıç nakit miktarını girin.</p>
+          <form method="POST">
+            <div class="mb-4">
+              <label class="form-label fw-semibold">Başlangıç Nakit (₺)</label>
+              <input type="number" name="opening_amount" class="form-control form-control-lg text-center"
+                     step="0.01" min="0" value="0" autofocus>
+            </div>
+            <button type="submit" class="btn btn-success w-100 btn-lg">
+              <i class="bi bi-unlock me-2"></i>Kasayı Aç
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

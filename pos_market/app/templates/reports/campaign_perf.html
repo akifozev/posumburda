@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Kampanya Performansı{% endblock %}
+{% block page_title %}Kampanya Performans Raporu{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Kampanya</th><th>Tür</th><th>İndirim</th><th class="text-end">Kullanım</th><th>Limit</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th></tr>
+          </thead>
+          <tbody>
+            {% for c in campaigns %}
+            <tr>
+              <td><strong>{{ c.name }}</strong></td>
+              <td>
+                {% set tl = {'percent':'%İndirim','fixed':'Sabit','buy2get1':'2Al1Öde','second_half':'2.Ürün%50','min_amount':'Min.Tutar','category':'Kategori','product':'Ürün','hourly':'Saatlik','coupon':'Kupon','customer':'Müşteriye Özel'} %}
+                <span class="badge bg-info text-dark">{{ tl.get(c.type, c.type) }}</span>
+              </td>
+              <td>
+                {% if c.type == 'percent' %}%{{ c.discount_value }}
+                {% elif c.type == 'fixed' %}{{ "%.2f"|format(c.discount_value) }} ₺
+                {% else %}—{% endif %}
+              </td>
+              <td class="text-end fw-bold">{{ c.usage_count }}</td>
+              <td>{{ c.usage_limit or 'Sınırsız' }}</td>
+              <td>{{ c.start_date.strftime('%d.%m.%Y') if c.start_date else '—' }}</td>
+              <td>{{ c.end_date.strftime('%d.%m.%Y') if c.end_date else '—' }}</td>
+              <td>{% if c.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-muted py-4">Kampanya bulunamadı.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

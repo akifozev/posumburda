@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Sipariş {{ order.order_number }}{% endblock %}
+{% block page_title %}Sipariş Detayı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-header">Sipariş Bilgileri</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between"><span>Sipariş No</span><code>{{ order.order_number }}</code></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Tedarikçi</span><strong>{{ order.supplier.name if order.supplier else '—' }}</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Oluşturan</span><span>{{ order.created_by.full_name if order.created_by else '—' }}</span></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Tarih</span><span>{{ order.created_at.strftime('%d.%m.%Y %H:%M') }}</span></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Beklenen Teslim</span><span>{{ order.expected_date.strftime('%d.%m.%Y') if order.expected_date else '—' }}</span></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Toplam</span><strong class="text-primary">{{ "%.2f"|format(order.total) }} ₺</strong></li>
+          <li class="list-group-item d-flex justify-content-between"><span>Durum</span>
+            {% if order.status == 'received' %}<span class="badge bg-success">Teslim Alındı</span>
+            {% elif order.status == 'pending' %}<span class="badge bg-warning text-dark">Bekliyor</span>
+            {% elif order.status == 'partial' %}<span class="badge bg-info">Kısmi Teslim</span>
+            {% elif order.status == 'cancelled' %}<span class="badge bg-danger">İptal</span>
+            {% endif %}
+          </li>
+        </ul>
+        {% if order.note %}
+        <div class="card-body"><small class="text-muted">{{ order.note }}</small></div>
+        {% endif %}
+        {% if order.status not in ('received', 'cancelled') %}
+        <div class="card-footer">
+          <form action="{{ url_for('purchases.cancel', oid=order.id) }}" method="POST" onsubmit="return confirm('Siparişi iptal etmek istiyor musunuz?')">
+            <button class="btn btn-sm btn-danger w-100">Siparişi İptal Et</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header">Sipariş Kalemleri</div>
+        {% if order.status in ('pending', 'approved', 'partial') %}
+        <form method="POST" action="{{ url_for('purchases.receive', oid=order.id) }}">
+        {% endif %}
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table mb-0">
+              <thead class="table-light">
+                <tr><th>Ürün</th><th class="text-end">Sipariş</th><th class="text-end">Teslim Alınan</th><th class="text-end">Birim Fiyat</th><th class="text-end">Toplam</th></tr>
+              </thead>
+              <tbody>
+                {% for item in order.items %}
+                <tr>
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <td>{{ item.product.name if item.product else '—' }}</td>
+                  <td class="text-end">{{ item.quantity }}</td>
+                  <td class="text-end">
+                    {% if order.status in ('pending', 'approved', 'partial') %}
+                    <input type="number" name="received_qty" class="form-control form-control-sm text-end" style="width:90px"
+                           step="0.001" min="0" max="{{ item.quantity }}" value="{{ item.received_qty }}">
+                    {% else %}
+                    {{ item.received_qty }}
+                    {% endif %}
+                  </td>
+                  <td class="text-end">{{ "%.2f"|format(item.unit_price) }} ₺</td>
+                  <td class="text-end">{{ "%.2f"|format(item.line_total) }} ₺</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+              <tfoot class="table-light">
+                <tr><td colspan="4" class="text-end fw-bold">TOPLAM</td><td class="text-end fw-bold text-primary">{{ "%.2f"|format(order.total) }} ₺</td></tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+        {% if order.status in ('pending', 'approved', 'partial') %}
+        <div class="card-footer">
+          <button type="submit" class="btn btn-success"><i class="bi bi-truck me-1"></i>Teslim Al ve Stoğa Ekle</button>
+        </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Gider Ekle{% endblock %}
+{% block page_title %}Yeni Gider Kaydı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <form method="POST" enctype="multipart/form-data">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Kategori</label>
+                <select name="category" class="form-select">
+                  {% for val, label in categories %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tarih</label>
+                <input type="date" name="expense_date" class="form-control" value="{{ today.isoformat() }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Açıklama</label>
+                <input type="text" name="description" class="form-control" placeholder="Gider açıklaması...">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tutar (₺) <span class="text-danger">*</span></label>
+                <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Ödeme Türü</label>
+                <select name="payment_type" class="form-select">
+                  <option value="cash">Nakit</option>
+                  <option value="card">Kart</option>
+                  <option value="transfer">Havale/EFT</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Belge / Fatura (İsteğe Bağlı)</label>
+                <input type="file" name="document" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+              <button type="submit" class="btn btn-primary px-4">Kaydet</button>
+              <a href="{{ url_for('expenses.index') }}" class="btn btn-secondary">İptal</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Bugünün tarihini set et
+document.querySelector('[name="expense_date"]').valueAsDate = new Date();
+</script>
+{% endblock %}

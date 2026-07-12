@@ -1,0 +1,19 @@
+# POS Desktop Application Requirements
+
+# GUI Framework
+PyQt6==6.6.1
+
+# Database
+SQLAlchemy==2.0.25
+
+# Password Hashing
+Werkzeug==3.0.1
+
+# Date/Time utilities
+python-dateutil==2.8.2
+
+# For building executable (optional)
+pyinstaller==6.3.0
+
+# Additional utilities
+pillow==10.2.0  # For image handling

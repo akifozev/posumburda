@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Kasa Yönetimi{% endblock %}
+{% block page_title %}Kasa Yönetimi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  {% if open_session %}
+  <div class="alert alert-success d-flex justify-content-between align-items-center">
+    <div><i class="bi bi-cash-coin me-2"></i><strong>Kasa Açık</strong> — Açılış: {{ open_session.opened_at.strftime('%H:%M') }} | Kasiyer: {{ open_session.cashier.full_name or open_session.cashier.username }}</div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('cash.detail', sid=open_session.id) }}" class="btn btn-sm btn-outline-light">Detay</a>
+      <a href="{{ url_for('cash.close_session', sid=open_session.id) }}" class="btn btn-sm btn-warning">Kasayı Kapat</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <div><i class="bi bi-exclamation-triangle me-2"></i>Açık kasa oturumu yok.</div>
+    <a href="{{ url_for('cash.open_session') }}" class="btn btn-sm btn-success">Kasayı Aç</a>
+  </div>
+  {% endif %}
+
+  <div class="card shadow-sm">
+    <div class="card-header">Kasa Oturumları</div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Kasiyer</th><th>Açılış</th><th>Kapanış</th><th class="text-end">Açılış Tutarı</th><th class="text-end">Beklenen</th><th class="text-end">Gerçek</th><th class="text-end">Fark</th><th>Durum</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for s in sessions %}
+            <tr>
+              <td>{{ s.cashier.full_name or s.cashier.username }}</td>
+              <td>{{ s.opened_at.strftime('%d.%m.%Y %H:%M') }}</td>
+              <td>{{ s.closed_at.strftime('%d.%m.%Y %H:%M') if s.closed_at else '—' }}</td>
+              <td class="text-end">{{ "%.2f"|format(s.opening_amount) }} ₺</td>
+              <td class="text-end">{{ "%.2f"|format(s.expected_amount) if s.expected_amount is not none else '—' }}</td>
+              <td class="text-end">{{ "%.2f"|format(s.closing_amount) if s.closing_amount is not none else '—' }}</td>
+              <td class="text-end {% if s.difference and s.difference != 0 %}text-danger fw-bold{% endif %}">
+                {{ "%.2f"|format(s.difference) if s.difference is not none else '—' }}
+              </td>
+              <td>{% if s.status == 'open' %}<span class="badge bg-success">Açık</span>{% else %}<span class="badge bg-secondary">Kapalı</span>{% endif %}</td>
+              <td><a href="{{ url_for('cash.detail', sid=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="text-center text-muted py-4">Oturum bulunamadı.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

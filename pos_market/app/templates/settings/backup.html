@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Yedekleme{% endblock %}
+{% block page_title %}Yedekleme Yönetimi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white"><i class="bi bi-database-add me-2"></i>Manuel Yedek Al</div>
+        <div class="card-body">
+          <p class="text-muted small">Mevcut veritabanının yedeğini hemen alın.</p>
+          <a href="{{ url_for('settings.backup') }}" class="btn btn-primary w-100">
+            <i class="bi bi-cloud-download me-1"></i>Yedek Al
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-clock-history me-1"></i>Mevcut Yedekler</div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr><th>Dosya Adı</th><th>Tarih</th><th class="text-end">Boyut</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for b in backups %}
+                <tr>
+                  <td><code>{{ b.name }}</code></td>
+                  <td>{{ b.modified.strftime('%d.%m.%Y %H:%M') }}</td>
+                  <td class="text-end">{{ "%.1f"|format(b.size / 1024) }} KB</td>
+                  <td>
+                    <a href="{{ url_for('settings.download_backup', filename=b.name) }}" class="btn btn-sm btn-outline-success">
+                      <i class="bi bi-download"></i>
+                    </a>
+                    <form action="{{ url_for('settings.restore_backup', filename=b.name) }}" method="POST" class="d-inline"
+                          onsubmit="return confirm('Bu yedekten geri yüklemek istediğinizden emin misiniz? Mevcut veriler değişecektir!')">
+                      <button class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </form>
+                  </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Yedek dosyası bulunamadı.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

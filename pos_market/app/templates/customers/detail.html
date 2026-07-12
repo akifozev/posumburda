@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block page_title %}Müşteri Detayı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body">
+          <h5>{{ customer.name }} {% if customer.is_blacklisted %}<span class="badge bg-danger">Kara Liste</span>{% endif %}</h5>
+          <ul class="list-unstyled mt-3">
+            <li><i class="bi bi-telephone me-2 text-muted"></i>{{ customer.phone or '—' }}</li>
+            <li><i class="bi bi-envelope me-2 text-muted"></i>{{ customer.email or '—' }}</li>
+            <li><i class="bi bi-geo-alt me-2 text-muted"></i>{{ customer.address or '—' }}</li>
+            {% if customer.birth_date %}<li><i class="bi bi-cake me-2 text-muted"></i>{{ customer.birth_date.strftime('%d.%m.%Y') }}</li>{% endif %}
+          </ul>
+          <a href="{{ url_for('customers.edit', cid=customer.id) }}" class="btn btn-sm btn-outline-primary w-100">Düzenle</a>
+        </div>
+      </div>
+      <div class="row g-2">
+        <div class="col-6"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(total_spent) }} ₺</div><div class="kpi-label">Toplam Harcama</div></div></div>
+        <div class="col-6"><div class="kpi-card kpi-green"><div class="kpi-value">{{ "%.0f"|format(customer.points_balance) }}</div><div class="kpi-label">Puan</div></div></div>
+        <div class="col-6"><div class="kpi-card {% if customer.credit_balance > 0 %}kpi-red{% else %}kpi-blue{% endif %}"><div class="kpi-value">{{ "%.2f"|format(customer.credit_balance) }} ₺</div><div class="kpi-label">Veresiye Borcu</div></div></div>
+        <div class="col-6"><div class="kpi-card kpi-orange"><div class="kpi-value">%{{ "%.0f"|format(customer.custom_discount) }}</div><div class="kpi-label">Özel İndirim</div></div></div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between">
+          <span>Son Alışverişler</span>
+          <a href="{{ url_for('credit.pay', cid=customer.id) }}" class="btn btn-sm btn-warning">Veresiye Öde</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive" style="max-height:200px">
+            <table class="table table-sm mb-0">
+              <thead class="table-light"><tr><th>Tarih</th><th>Satış No</th><th class="text-end">Tutar</th><th>Durum</th></tr></thead>
+              <tbody>
+                {% for s in sales %}
+                <tr>
+                  <td>{{ s.created_at.strftime('%d.%m.%Y') }}</td>
+                  <td><a href="{{ url_for('pos.receipt', sale_id=s.id) }}"><code>{{ s.sale_number }}</code></a></td>
+                  <td class="text-end">{{ "%.2f"|format(s.total) }} ₺</td>
+                  <td><span class="badge bg-success">{{ s.status }}</span></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted">Alışveriş yok</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-header">Veresiye Hareketleri</div>
+        <div class="card-body p-0">
+          <div class="table-responsive" style="max-height:220px">
+            <table class="table table-sm mb-0">
+              <thead class="table-light"><tr><th>Tarih</th><th>Tür</th><th class="text-end">Tutar</th><th class="text-end">Bakiye</th><th>Not</th></tr></thead>
+              <tbody>
+                {% for t in credit_txns %}
+                <tr class="{% if t.type == 'debt' %}table-danger{% else %}table-success{% endif %}">
+                  <td>{{ t.created_at.strftime('%d.%m.%Y') }}</td>
+                  <td>{% if t.type == 'debt' %}<span class="badge bg-danger">Borç</span>{% else %}<span class="badge bg-success">Ödeme</span>{% endif %}</td>
+                  <td class="text-end">{{ "%.2f"|format(t.amount) }} ₺</td>
+                  <td class="text-end fw-semibold">{{ "%.2f"|format(t.balance) }} ₺</td>
+                  <td><small>{{ t.note or '' }}</small></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted">İşlem yok</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

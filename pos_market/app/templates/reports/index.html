@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Raporlar{% endblock %}
+{% block page_title %}Raporlama Merkezi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary text-white"><i class="bi bi-calendar-day me-2"></i>Satış Raporları</div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('reports.daily') }}" class="btn btn-outline-primary text-start">
+              <i class="bi bi-calendar-date me-2"></i>Günlük Satış Raporu
+            </a>
+            <a href="{{ url_for('reports.monthly') }}" class="btn btn-outline-primary text-start">
+              <i class="bi bi-calendar-month me-2"></i>Aylık Satış Raporu
+            </a>
+            <a href="{{ url_for('pos.history') }}" class="btn btn-outline-secondary text-start">
+              <i class="bi bi-receipt me-2"></i>Satış Geçmişi
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-success text-white"><i class="bi bi-archive me-2"></i>Stok Raporları</div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('reports.stock_value') }}" class="btn btn-outline-success text-start">
+              <i class="bi bi-currency-dollar me-2"></i>Stok Değeri Raporu
+            </a>
+            <a href="{{ url_for('stock.movements') }}" class="btn btn-outline-success text-start">
+              <i class="bi bi-clock-history me-2"></i>Stok Hareketleri
+            </a>
+            <a href="{{ url_for('stock.expiry_warning') }}" class="btn btn-outline-warning text-start">
+              <i class="bi bi-calendar-x me-2"></i>SKT Uyarıları
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-warning text-dark"><i class="bi bi-percent me-2"></i>Diğer Raporlar</div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a href="{{ url_for('reports.campaign_performance') }}" class="btn btn-outline-warning text-start">
+              <i class="bi bi-graph-up me-2"></i>Kampanya Performansı
+            </a>
+            <a href="{{ url_for('returns.index') }}" class="btn btn-outline-danger text-start">
+              <i class="bi bi-arrow-return-left me-2"></i>İade Raporu
+            </a>
+            <a href="{{ url_for('expenses.index') }}" class="btn btn-outline-secondary text-start">
+              <i class="bi bi-wallet2 me-2"></i>Gider Raporu
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

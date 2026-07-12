@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Kategoriler{% endblock %}
+{% block page_title %}Kategori Yönetimi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="d-flex justify-content-between mb-3">
+    <div class="btn-group">
+      <a href="{{ url_for('categories.add') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Kategori Ekle</a>
+      <a href="{{ url_for('categories.brands') }}" class="btn btn-outline-secondary"><i class="bi bi-tags me-1"></i>Markalar</a>
+    </div>
+  </div>
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Kategori</th><th>KDV %</th><th>İndirim %</th><th>Ürün Sayısı</th><th>Durum</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for cat in roots %}
+            <tr class="fw-semibold">
+              <td><i class="bi bi-folder-fill text-warning me-2"></i>{{ cat.name }}</td>
+              <td>%{{ cat.vat_rate }}</td>
+              <td>%{{ cat.discount }}</td>
+              <td>{{ cat.products.count() }}</td>
+              <td>{% if cat.is_active %}<span class="badge bg-success">Aktif</span>{% else %}<span class="badge bg-secondary">Pasif</span>{% endif %}</td>
+              <td>
+                <a href="{{ url_for('categories.edit', cid=cat.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <form action="{{ url_for('categories.delete', cid=cat.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Kategoriyi pasife almak istiyor musunuz?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% for child in cat.children %}
+            {% if child.is_active %}
+            <tr>
+              <td class="ps-5"><i class="bi bi-folder2 text-muted me-2"></i>{{ child.name }}</td>
+              <td>%{{ child.vat_rate }}</td>
+              <td>%{{ child.discount }}</td>
+              <td>{{ child.products.count() }}</td>
+              <td><span class="badge bg-success">Aktif</span></td>
+              <td>
+                <a href="{{ url_for('categories.edit', cid=child.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <form action="{{ url_for('categories.delete', cid=child.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Pasife almak istiyor musunuz?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Kategori bulunamadı.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

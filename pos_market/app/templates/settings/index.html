@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Ayarlar{% endblock %}
+{% block page_title %}Uygulama Ayarları{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <form method="POST" enctype="multipart/form-data">
+    <div class="row g-3">
+      <!-- Market Bilgileri -->
+      <div class="col-md-6">
+        <div class="card shadow-sm mb-3">
+          <div class="card-header"><i class="bi bi-shop me-2"></i>Market Bilgileri</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Market Adı</label>
+                <input type="text" name="store_name" class="form-control" value="{{ settings.store_name }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Adres</label>
+                <textarea name="store_address" class="form-control" rows="2">{{ settings.store_address }}</textarea>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Telefon</label>
+                <input type="text" name="store_phone" class="form-control" value="{{ settings.store_phone }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">E-posta</label>
+                <input type="email" name="store_email" class="form-control" value="{{ settings.store_email }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Vergi Numarası</label>
+                <input type="text" name="store_tax_no" class="form-control" value="{{ settings.store_tax_no }}">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Market Logosu</label>
+                {% if settings.logo %}
+                <div class="mb-2">
+                  <img src="{{ url_for('static', filename='uploads/' + settings.logo) }}" height="50" class="rounded">
+                </div>
+                {% endif %}
+                <input type="file" name="logo" class="form-control" accept="image/*">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Uygulama Ayarları -->
+      <div class="col-md-6">
+        <div class="card shadow-sm mb-3">
+          <div class="card-header"><i class="bi bi-gear me-2"></i>Uygulama Ayarları</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Para Birimi</label>
+                <select name="currency" class="form-select">
+                  <option value="TRY" {% if settings.currency == 'TRY' %}selected{% endif %}>TRY — Türk Lirası</option>
+                  <option value="USD" {% if settings.currency == 'USD' %}selected{% endif %}>USD — Amerikan Doları</option>
+                  <option value="EUR" {% if settings.currency == 'EUR' %}selected{% endif %}>EUR — Euro</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Varsayılan KDV (%)</label>
+                <select name="vat_rate" class="form-select">
+                  {% for r in [0, 1, 8, 10, 18, 20] %}
+                  <option value="{{ r }}" {% if settings.vat_rate == r|string %}selected{% endif %}>%{{ r }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Kritik Stok Seviyesi</label>
+                <input type="number" name="critical_stock" class="form-control" min="0" value="{{ settings.critical_stock }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Puan Kazanım (X ₺ = 1 puan)</label>
+                <input type="number" name="points_ratio" class="form-control" min="1" value="{{ settings.points_ratio }}">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Tema</label>
+                <select name="theme" class="form-select">
+                  <option value="light" {% if settings.theme == 'light' %}selected{% endif %}>☀️ Açık Tema</option>
+                  <option value="dark" {% if settings.theme == 'dark' %}selected{% endif %}>🌙 Koyu Tema</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Dil</label>
+                <select name="language" class="form-select">
+                  <option value="tr" {% if settings.language == 'tr' %}selected{% endif %}>🇹🇷 Türkçe</option>
+                  <option value="en" {% if settings.language == 'en' %}selected{% endif %}>🇬🇧 English</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Fiş Alt Notu</label>
+                <input type="text" name="receipt_footer" class="form-control" value="{{ settings.receipt_footer }}">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-2">
+      <button type="submit" class="btn btn-primary px-5"><i class="bi bi-check-lg me-1"></i>Ayarları Kaydet</button>
+      <a href="{{ url_for('settings.backup') }}" class="btn btn-outline-secondary ms-2"><i class="bi bi-database me-1"></i>Yedekleme</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

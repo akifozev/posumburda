@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Yeni Satış{% endblock %}
+{% block page_title %}Yeni Satış{% endblock %}
+{% block extra_css %}
+<style>
+.pos-layout { display:grid; grid-template-columns:1fr 380px; gap:12px; height:calc(100vh - 70px); overflow:hidden; }
+.pos-left { overflow-y:auto; }
+.pos-right { display:flex; flex-direction:column; overflow:hidden; }
+.cart-items { flex:1; overflow-y:auto; }
+@media(max-width:992px){ .pos-layout{ grid-template-columns:1fr; height:auto; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container-fluid px-2">
+<div class="pos-layout">
+
+<!-- ── SOL: Ürün Arama & Hızlı Ürünler ────────────────── -->
+<div class="pos-left p-2">
+
+  <!-- Arama çubuğu -->
+  <div class="card shadow-sm mb-2">
+    <div class="card-body p-2">
+      <div class="row g-2">
+        <div class="col">
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+            <input type="text" id="searchInput" class="form-control form-control-lg"
+                   placeholder="Barkod, ürün adı veya kod girin..." autocomplete="off" autofocus>
+            <button class="btn btn-primary" onclick="searchProducts()"><i class="bi bi-search"></i></button>
+          </div>
+        </div>
+        <div class="col-auto">
+          <select id="categoryFilter" class="form-select form-select-lg" onchange="searchProducts()">
+            <option value="">Tüm Kategoriler</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arama sonuçları -->
+  <div id="searchResults" class="row g-2 mb-2"></div>
+
+  <!-- Sık satılan ürünler -->
+  <div class="card shadow-sm">
+    <div class="card-header py-2"><i class="bi bi-star me-1"></i>Sık Satılan Ürünler</div>
+    <div class="card-body p-2">
+      <div class="row g-2">
+        {% for p in featured %}
+        <div class="col-6 col-md-4 col-lg-3">
+          <div class="product-btn" onclick="addToCart({{ p.id }}, '{{ p.name|e }}', {{ p.sale_price }}, {{ p.vat_rate }}, '{{ p.unit }}', {{ p.stock_quantity }})">
+            {% if p.image %}
+            <img src="{{ url_for('static', filename='uploads/' + p.image) }}" class="product-img" alt="">
+            {% else %}
+            <div class="product-no-img"><i class="bi bi-box-seam"></i></div>
+            {% endif %}
+            <div class="product-name">{{ p.name }}</div>
+            <div class="product-price">{{ "%.2f"|format(p.sale_price) }} ₺</div>
+            {% if p.stock_quantity <= p.critical_stock %}
+            <span class="badge bg-danger position-absolute top-0 end-0 m-1">Kritik</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SAĞ: Sepet ──────────────────────────────────────── -->
+<div class="pos-right p-2">
+  <div class="card shadow-sm h-100 d-flex flex-column">
+
+    <!-- Müşteri seçimi -->
+    <div class="card-header p-2">
+      <div class="row g-2">
+        <div class="col">
+          <select id="customerSelect" class="form-select form-select-sm">
+            <option value="">-- Müşteri Seç (İsteğe Bağlı) --</option>
+            {% for c in customers %}
+            <option value="{{ c.id }}" data-discount="{{ c.custom_discount }}" data-points="{{ c.points }}" data-credit="{{ c.credit_balance }}">
+              {{ c.name }} {% if c.credit_balance > 0 %}(Borç: {{ "%.2f"|format(c.credit_balance) }}₺){% endif %}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto">
+          <div class="dropdown">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+              <i class="bi bi-three-dots"></i>
+            </button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" href="#" onclick="parkSale()"><i class="bi bi-pause-circle me-2"></i>Beklet</a></li>
+              <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#pendingModal"><i class="bi bi-list-ul me-2"></i>Bekliyenler ({{ pending|length }})</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="#" onclick="clearCart()"><i class="bi bi-trash me-2"></i>Sepeti Temizle</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sepet kalemleri -->
+    <div class="cart-items p-2" id="cartItems">
+      <div id="emptyCart" class="text-center text-muted py-5">
+        <i class="bi bi-cart3 fs-1 d-block mb-2"></i>
+        Sepet boş
+      </div>
+    </div>
+
+    <!-- Toplamlar -->
+    <div class="cart-footer p-2 border-top">
+      <div class="d-flex justify-content-between mb-1">
+        <span class="text-muted small">Ara Toplam</span>
+        <span id="subtotalDisplay">0.00 ₺</span>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span class="text-muted small">İndirim</span>
+        <span class="text-danger" id="discountDisplay">-0.00 ₺</span>
+      </div>
+      <div class="d-flex justify-content-between mb-1">
+        <span class="text-muted small">KDV</span>
+        <span id="vatDisplay">0.00 ₺</span>
+      </div>
+
+      <!-- Sepet indirimi -->
+      <div class="input-group input-group-sm mb-2">
+        <span class="input-group-text"><i class="bi bi-percent"></i></span>
+        <input type="number" id="basketDiscountPct" class="form-control" placeholder="Sepet indirimi %" min="0" max="100" step="0.5" oninput="recalc()">
+        <input type="number" id="basketDiscountAmt" class="form-control" placeholder="veya TL" min="0" step="0.01" oninput="recalc()">
+      </div>
+
+      <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2">
+        <span>TOPLAM</span>
+        <span class="text-primary" id="totalDisplay">0.00 ₺</span>
+      </div>
+
+      <!-- Ödeme butonu -->
+      <button class="btn btn-success w-100 mt-2 btn-lg" onclick="openPayment()" id="payBtn" disabled>
+        <i class="bi bi-cash-coin me-1"></i>Ödeme Al
+      </button>
+    </div>
+  </div>
+</div>
+</div><!-- /pos-layout -->
+</div>
+
+<!-- ── ÖDEME MODAL ─────────────────────────────────────── -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-cash-coin me-2"></i>Ödeme</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          <div class="col-md-7">
+            <p class="fw-bold">Tahsil Edilecek: <span class="text-success fs-4" id="payTotal">0.00 ₺</span></p>
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Ödeme Yöntemi</label>
+              <div class="row g-2" id="payMethodBtns">
+                <div class="col-6 col-md-4"><button class="btn btn-outline-primary w-100 pay-method-btn" data-method="cash"><i class="bi bi-cash me-1"></i>Nakit</button></div>
+                <div class="col-6 col-md-4"><button class="btn btn-outline-primary w-100 pay-method-btn" data-method="card_credit"><i class="bi bi-credit-card me-1"></i>Kredi Kartı</button></div>
+                <div class="col-6 col-md-4"><button class="btn btn-outline-primary w-100 pay-method-btn" data-method="card_debit"><i class="bi bi-bank2 me-1"></i>Banka Kartı</button></div>
+                <div class="col-6 col-md-4"><button class="btn btn-outline-primary w-100 pay-method-btn" data-method="qr"><i class="bi bi-qr-code me-1"></i>QR Ödeme</button></div>
+                <div class="col-6 col-md-4"><button class="btn btn-outline-warning w-100 pay-method-btn" data-method="credit_account"><i class="bi bi-credit-card2-back me-1"></i>Veresiye</button></div>
+                <div class="col-6 col-md-4"><button class="btn btn-outline-secondary w-100 pay-method-btn" data-method="gift_voucher"><i class="bi bi-gift me-1"></i>Hediye Çeki</button></div>
+              </div>
+            </div>
+            <div class="input-group mb-2">
+              <span class="input-group-text">Tutar ₺</span>
+              <input type="number" id="payAmount" class="form-control form-control-lg" placeholder="0.00" step="0.01" min="0">
+              <button class="btn btn-primary" onclick="addPayment()">Ekle</button>
+            </div>
+            <div id="paymentsList" class="mt-2"></div>
+          </div>
+          <div class="col-md-5">
+            <div class="bg-light rounded p-3">
+              <div class="d-flex justify-content-between"><span>Toplam</span><strong id="pm_total">0.00 ₺</strong></div>
+              <div class="d-flex justify-content-between text-success"><span>Ödenen</span><strong id="pm_paid">0.00 ₺</strong></div>
+              <div class="d-flex justify-content-between text-danger"><span>Kalan</span><strong id="pm_remaining">0.00 ₺</strong></div>
+              <hr>
+              <div class="d-flex justify-content-between text-primary fw-bold fs-5"><span>Para Üstü</span><strong id="pm_change">0.00 ₺</strong></div>
+            </div>
+            <!-- Kupon kodu -->
+            <div class="input-group mt-3">
+              <input type="text" id="couponInput" class="form-control" placeholder="Kupon kodu">
+              <button class="btn btn-outline-secondary" onclick="applyCoupon()">Uygula</button>
+            </div>
+            <!-- Satış notu -->
+            <textarea id="saleNote" class="form-control mt-2" rows="2" placeholder="Satış notu..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+        <button class="btn btn-success btn-lg" onclick="completeSale()" id="completeSaleBtn" disabled>
+          <i class="bi bi-check-circle me-1"></i>Satışı Tamamla
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── BEKLEYEN SATIŞLAR MODAL ─────────────────────────── -->
+<div class="modal fade" id="pendingModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Bekleyen Satışlar</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        {% if pending %}
+        <ul class="list-group">
+          {% for p in pending %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <strong>{{ p.label }}</strong>
+              <br><small class="text-muted">{{ p.created_at.strftime('%H:%M') }}</small>
+            </div>
+            <div class="btn-group btn-group-sm">
+              <button class="btn btn-success" onclick="resumeSale({{ p.id }})"><i class="bi bi-play-fill"></i></button>
+              <button class="btn btn-danger" onclick="deletePending({{ p.id }})"><i class="bi bi-trash"></i></button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted text-center">Bekleyen satış yok.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── BAŞARILI SATIŞ MODAL ───────────────────────────── -->
+<div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content text-center">
+      <div class="modal-body py-4">
+        <div class="text-success mb-3"><i class="bi bi-check-circle-fill" style="font-size:4rem"></i></div>
+        <h4>Satış Tamamlandı!</h4>
+        <p class="fs-5">Satış No: <strong id="successSaleNo"></strong></p>
+        <p class="fs-4 text-primary">Para Üstü: <strong id="successChange"></strong> ₺</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button class="btn btn-outline-primary" onclick="printReceipt()"><i class="bi bi-printer me-1"></i>Fiş Yazdır</button>
+        <button class="btn btn-success" onclick="newSale()"><i class="bi bi-cart-plus me-1"></i>Yeni Satış</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ÜRÜN DETAY MODAL (kg/miktar) ──────────────────── -->
+<div class="modal fade" id="qtyModal" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title" id="qtyModalTitle">Miktar Gir</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
+               value="1" min="0.001" step="0.001">
+        <small id="qtyUnit" class="text-muted"></small>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary w-100" onclick="confirmQty()">Sepete Ekle</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/pos_sale.js') }}"></script>
+{% endblock %}

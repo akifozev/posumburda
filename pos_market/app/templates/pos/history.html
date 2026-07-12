@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Satış Geçmişi{% endblock %}
+{% block page_title %}Satış Geçmişi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="card shadow-sm mb-3">
+    <div class="card-body p-2">
+      <form class="row g-2">
+        <div class="col-md-3"><input type="text" name="q" class="form-control" placeholder="Satış no ara..." value="{{ q }}"></div>
+        <div class="col-md-2">
+          <select name="status" class="form-select">
+            <option value="">Tüm Durumlar</option>
+            <option value="completed" {% if status=='completed' %}selected{% endif %}>Tamamlandı</option>
+            <option value="cancelled" {% if status=='cancelled' %}selected{% endif %}>İptal</option>
+            <option value="pending"   {% if status=='pending'   %}selected{% endif %}>Bekliyor</option>
+          </select>
+        </div>
+        <div class="col-md-2"><input type="date" name="date_from" class="form-control" value="{{ date_from }}"></div>
+        <div class="col-md-2"><input type="date" name="date_to" class="form-control" value="{{ date_to }}"></div>
+        <div class="col-auto"><button type="submit" class="btn btn-primary"><i class="bi bi-filter"></i> Filtrele</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Satış No</th><th>Tarih</th><th>Kasiyer</th><th>Müşteri</th>
+              <th class="text-end">Toplam</th><th>Durum</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in sales.items %}
+            <tr>
+              <td><code>{{ s.sale_number }}</code></td>
+              <td>{{ s.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+              <td>{{ s.cashier.full_name or s.cashier.username }}</td>
+              <td>{{ s.customer.name if s.customer else '—' }}</td>
+              <td class="text-end fw-semibold">{{ "%.2f"|format(s.total) }} ₺</td>
+              <td>
+                {% if s.status == 'completed' %}<span class="badge bg-success">Tamamlandı</span>
+                {% elif s.status == 'cancelled' %}<span class="badge bg-danger">İptal</span>
+                {% else %}<span class="badge bg-warning text-dark">{{ s.status }}</span>{% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('pos.receipt', sale_id=s.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-receipt"></i></a>
+                {% if s.status == 'completed' %}
+                <button class="btn btn-sm btn-outline-danger" onclick="cancelSale({{ s.id }}, '{{ s.sale_number }}')"><i class="bi bi-x-circle"></i></button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Satış bulunamadı.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if sales.pages > 1 %}
+    <div class="card-footer">
+      <nav><ul class="pagination pagination-sm justify-content-center mb-0">
+        {% for p in sales.iter_pages() %}
+          {% if p %}<li class="page-item {% if p == sales.page %}active{% endif %}"><a class="page-link" href="?page={{ p }}&q={{ q }}&status={{ status }}&date_from={{ date_from }}&date_to={{ date_to }}">{{ p }}</a></li>
+          {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+        {% endfor %}
+      </ul></nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function cancelSale(id, no) {
+  if (!confirm(`"${no}" numaralı satışı iptal etmek istiyor musunuz?`)) return;
+  fetch(`/pos/cancel-sale/${id}`, {method:'POST', headers:{'Content-Type':'application/json'}})
+    .then(r=>r.json()).then(d=>{ if(d.success) location.reload(); else alert(d.message); });
+}
+</script>
+{% endblock %}

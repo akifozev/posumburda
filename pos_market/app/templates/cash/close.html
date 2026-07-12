@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Kasayı Kapat{% endblock %}
+{% block page_title %}Kasa Kapanışı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3">
+  <div class="row justify-content-center mt-3">
+    <div class="col-md-5">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header">Kasa Özeti</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between">
+            <span>Açılış Tutarı</span><strong>{{ "%.2f"|format(session.opening_amount) }} ₺</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between text-success">
+            <span>Beklenen Kapanış</span><strong>{{ "%.2f"|format(expected) }} ₺</strong>
+          </li>
+        </ul>
+      </div>
+      <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white"><i class="bi bi-lock me-2"></i>Kasa Kapanışı</div>
+        <div class="card-body">
+          <form method="POST">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Kasadaki Gerçek Nakit (₺)</label>
+              <input type="number" name="closing_amount" class="form-control form-control-lg text-center"
+                     step="0.01" min="0" value="{{ "%.2f"|format(expected) }}" id="actualAmount" oninput="calcDiff()" autofocus required>
+            </div>
+            <div class="alert" id="diffAlert">
+              Fark: <strong id="diffValue">0.00 ₺</strong>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Not</label>
+              <textarea name="notes" class="form-control" rows="2" placeholder="İsteğe bağlı..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-danger w-100 btn-lg"
+                    onclick="return confirm('Kasayı kapatmak istediğinizden emin misiniz?')">
+              <i class="bi bi-lock me-2"></i>Kasayı Kapat
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const expected = {{ expected }};
+function calcDiff() {
+  const actual = parseFloat(document.getElementById('actualAmount').value) || 0;
+  const diff   = actual - expected;
+  const el     = document.getElementById('diffAlert');
+  document.getElementById('diffValue').textContent = diff.toFixed(2) + ' ₺';
+  el.className = 'alert ' + (diff === 0 ? 'alert-success' : diff > 0 ? 'alert-info' : 'alert-danger');
+}
+calcDiff();
+</script>
+{% endblock %}

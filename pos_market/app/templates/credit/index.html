@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Veresiye Hesapları{% endblock %}
+{% block page_title %}Veresiye Hesapları{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="card shadow-sm">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Müşteri</th><th>Telefon</th><th class="text-end">Borç Limiti</th><th class="text-end">Toplam Borç</th><th>Son İşlem</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in customers %}
+            <tr class="{% if c.credit_limit > 0 and c.credit_balance >= c.credit_limit %}table-danger{% elif c.credit_balance > 0 %}table-warning{% endif %}">
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.phone or '—' }}</td>
+              <td class="text-end">{{ "%.2f"|format(c.credit_limit) }} ₺</td>
+              <td class="text-end fw-bold text-danger">{{ "%.2f"|format(c.credit_balance) }} ₺</td>
+              <td>
+                {% set last_txn = c.credit_transactions.order_by('created_at desc').first() %}
+                {% if last_txn %}
+                <small>{{ last_txn.created_at.strftime('%d.%m.%Y') }}</small>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('credit.pay', cid=c.id) }}" class="btn btn-sm btn-warning"><i class="bi bi-cash me-1"></i>Ödeme Al</a>
+                <a href="{{ url_for('credit.statement', cid=c.id) }}" class="btn btn-sm btn-outline-info"><i class="bi bi-file-text"></i></a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Veresiye borcu olan müşteri yok.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

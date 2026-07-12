@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Aylık Rapor{% endblock %}
+{% block page_title %}Aylık Satış Raporu{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="card shadow-sm mb-3">
+    <div class="card-body p-2">
+      <form class="d-flex gap-2 align-items-center">
+        <label class="form-label mb-0 fw-semibold">Ay:</label>
+        <input type="month" name="month" class="form-control" style="width:180px" value="{{ month }}">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-filter"></i> Getir</button>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- KPI -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(revenue) }} ₺</div><div class="kpi-label">Aylık Ciro</div><div class="kpi-sub">{{ sales|length }} satış</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-red"><div class="kpi-value">{{ "%.2f"|format(exp_total) }} ₺</div><div class="kpi-label">Toplam Gider</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-green"><div class="kpi-value">{{ "%.2f"|format(revenue - exp_total) }} ₺</div><div class="kpi-label">Tahmini Kâr</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi-card kpi-orange">
+      <div class="kpi-value">{% if sales %}{{ "%.2f"|format(revenue / sales|length) }} ₺{% else %}0.00 ₺{% endif %}</div>
+      <div class="kpi-label">Ortalama Sepet</div>
+    </div></div>
+  </div>
+
+  <!-- Günlük satış grafiği -->
+  <div class="card shadow-sm mb-4">
+    <div class="card-header"><i class="bi bi-bar-chart-line me-1"></i>Günlük Satış Dağılımı</div>
+    <div class="card-body"><canvas id="monthChart" height="80"></canvas></div>
+  </div>
+
+  <div class="row g-3">
+    <!-- En çok satılan -->
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-trophy me-1"></i>En Çok Satılan Ürünler</div>
+        <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>#</th><th>Ürün</th><th class="text-end">Adet</th><th class="text-end">Ciro</th></tr></thead>
+            <tbody>
+              {% for name, qty, rev in top_products %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ name }}</td>
+                <td class="text-end">{{ "%.1f"|format(qty) }}</td>
+                <td class="text-end">{{ "%.2f"|format(rev) }} ₺</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" class="text-center text-muted">Veri yok</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kategori bazlı -->
+    <div class="col-md-6">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header"><i class="bi bi-tags me-1"></i>Kategori Bazlı Satış</div>
+        <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Kategori</th><th class="text-end">Ciro</th></tr></thead>
+            <tbody>
+              {% for name, rev in cat_sales %}
+              <tr><td>{{ name }}</td><td class="text-end">{{ "%.2f"|format(rev) }} ₺</td></tr>
+              {% else %}
+              <tr><td colspan="2" class="text-center text-muted">Veri yok</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kasiyer performansı -->
+      <div class="card shadow-sm">
+        <div class="card-header"><i class="bi bi-person-badge me-1"></i>Kasiyer Performansı</div>
+        <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Kasiyer</th><th class="text-end">Satış</th><th class="text-end">Ciro</th></tr></thead>
+            <tbody>
+              {% for name, cnt, rev in cashier_perf %}
+              <tr>
+                <td>{{ name or '—' }}</td>
+                <td class="text-end">{{ cnt }}</td>
+                <td class="text-end">{{ "%.2f"|format(rev or 0) }} ₺</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">Veri yok</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('monthChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels | tojson }},
+    datasets: [{
+      label: 'Satış (₺)',
+      data: {{ chart_data | tojson }},
+      backgroundColor: 'rgba(13,110,253,0.7)',
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+</script>
+{% endblock %}

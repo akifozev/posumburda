@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Yeni Sipariş{% endblock %}
+{% block page_title %}Yeni Satın Alma Siparişi{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <form method="POST" id="orderForm">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card shadow-sm">
+          <div class="card-header">Sipariş Bilgileri</div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label class="form-label">Tedarikçi <span class="text-danger">*</span></label>
+              <select name="supplier_id" class="form-select" required>
+                <option value="">— Seçin —</option>
+                {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Beklenen Teslim Tarihi</label>
+              <input type="date" name="expected_date" class="form-control">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Not</label>
+              <textarea name="note" class="form-control" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card shadow-sm">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Ürünler</span>
+            <button type="button" class="btn btn-sm btn-success" onclick="addRow()"><i class="bi bi-plus"></i> Satır Ekle</button>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table mb-0" id="itemsTable">
+                <thead class="table-light"><tr><th>Ürün</th><th>Miktar</th><th>Birim Fiyat</th><th class="text-end">Toplam</th><th></th></tr></thead>
+                <tbody id="itemRows">
+                  <tr id="row0">
+                    <td><select name="product_id" class="form-select form-select-sm" required>
+                      <option value="">— Seçin —</option>
+                      {% for p in products %}<option value="{{ p.id }}" data-price="{{ p.purchase_price }}">{{ p.name }}</option>{% endfor %}
+                    </select></td>
+                    <td><input type="number" name="quantity" class="form-control form-control-sm row-qty" step="0.001" min="0.001" value="1" oninput="calcRow(0)"></td>
+                    <td><input type="number" name="unit_price" class="form-control form-control-sm row-price" step="0.01" min="0" value="0" oninput="calcRow(0)"></td>
+                    <td class="text-end fw-semibold" id="total0">0.00 ₺</td>
+                    <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(0)"><i class="bi bi-trash"></i></button></td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="table-light"><td colspan="3" class="text-end fw-bold">GENEL TOPLAM</td><td class="text-end fw-bold text-primary" id="grandTotal">0.00 ₺</td><td></td></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Sipariş Oluştur</button>
+      <a href="{{ url_for('purchases.index') }}" class="btn btn-secondary">İptal</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let rowCount = 1;
+const products = {{ products | tojson(default=lambda o: {'id': o.id, 'name': o.name, 'purchase_price': o.purchase_price}) }};
+
+function addRow() {
+  const i = rowCount++;
+  const opts = products.map(p => `<option value="${p.id}" data-price="${p.purchase_price}">${p.name}</option>`).join('');
+  const tr = document.createElement('tr');
+  tr.id = `row${i}`;
+  tr.innerHTML = `
+    <td><select name="product_id" class="form-select form-select-sm" onchange="setPrice(${i}, this)" required><option value="">— Seçin —</option>${opts}</select></td>
+    <td><input type="number" name="quantity" class="form-control form-control-sm" step="0.001" min="0.001" value="1" oninput="calcRow(${i})"></td>
+    <td><input type="number" name="unit_price" class="form-control form-control-sm row-price-${i}" step="0.01" min="0" value="0" oninput="calcRow(${i})"></td>
+    <td class="text-end fw-semibold" id="total${i}">0.00 ₺</td>
+    <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${i})"><i class="bi bi-trash"></i></button></td>`;
+  document.getElementById('itemRows').appendChild(tr);
+}
+
+function setPrice(i, sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const price = opt.dataset.price || 0;
+  const row = document.getElementById(`row${i}`);
+  row.querySelector('[name="unit_price"]').value = price;
+  calcRow(i);
+}
+
+function calcRow(i) {
+  const row = document.getElementById(`row${i}`);
+  if (!row) return;
+  const qty   = parseFloat(row.querySelector('[name="quantity"]').value) || 0;
+  const price = parseFloat(row.querySelector('[name="unit_price"]').value) || 0;
+  document.getElementById(`total${i}`).textContent = (qty * price).toFixed(2) + ' ₺';
+  calcGrand();
+}
+
+function calcGrand() {
+  let total = 0;
+  document.querySelectorAll('[id^="total"]').forEach(el => {
+    total += parseFloat(el.textContent) || 0;
+  });
+  document.getElementById('grandTotal').textContent = total.toFixed(2) + ' ₺';
+}
+
+function removeRow(i) {
+  const row = document.getElementById(`row${i}`);
+  if (row) { row.remove(); calcGrand(); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Kasa Detayı{% endblock %}
+{% block page_title %}Kasa Oturumu Detayı{% endblock %}
+{% block content %}
+<div class="container-fluid px-3 pb-4">
+  <div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="kpi-card kpi-blue"><div class="kpi-value">{{ "%.2f"|format(session.opening_amount) }} ₺</div><div class="kpi-label">Açılış</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-green"><div class="kpi-value">{{ "%.2f"|format(session.expected_amount or 0) }} ₺</div><div class="kpi-label">Beklenen</div></div></div>
+    <div class="col-md-3"><div class="kpi-card kpi-orange"><div class="kpi-value">{{ "%.2f"|format(session.closing_amount or 0) }} ₺</div><div class="kpi-label">Gerçek</div></div></div>
+    <div class="col-md-3"><div class="kpi-card {% if session.difference and session.difference != 0 %}kpi-red{% else %}kpi-blue{% endif %}">
+      <div class="kpi-value">{{ "%.2f"|format(session.difference or 0) }} ₺</div><div class="kpi-label">Fark</div>
+    </div></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between">
+          <span>Kasa Hareketleri</span>
+          {% if session.status == 'open' %}
+          <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#txnModal"><i class="bi bi-plus"></i></button>
+          {% endif %}
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Tür</th><th>Açıklama</th><th class="text-end">Tutar</th></tr></thead>
+            <tbody>
+              {% for t in txns %}
+              <tr class="{% if t.type == 'in' %}table-success{% elif t.type in ('out','expense') %}table-danger{% endif %}">
+                <td>{% if t.type == 'in' %}<span class="badge bg-success">Giriş</span>{% elif t.type == 'out' %}<span class="badge bg-danger">Çıkış</span>{% else %}<span class="badge bg-warning text-dark">Gider</span>{% endif %}</td>
+                <td><small>{{ t.description or '—' }}</small></td>
+                <td class="text-end">{{ "%.2f"|format(t.amount) }} ₺</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">İşlem yok</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header">Bu Oturumdaki Satışlar</div>
+        <div class="card-body p-0" style="max-height:420px;overflow-y:auto">
+          <table class="table table-sm mb-0">
+            <thead class="table-light"><tr><th>Satış No</th><th>Saat</th><th class="text-end">Tutar</th></tr></thead>
+            <tbody>
+              {% for s in sales %}
+              <tr>
+                <td><a href="{{ url_for('pos.receipt', sale_id=s.id) }}"><code>{{ s.sale_number }}</code></a></td>
+                <td>{{ s.created_at.strftime('%H:%M') }}</td>
+                <td class="text-end">{{ "%.2f"|format(s.total) }} ₺</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">Satış yok</td></tr>
+              {% endfor %}
+            </tbody>
+            {% if sales %}
+            <tfoot class="table-light">
+              <tr><td colspan="2" class="text-end fw-bold">Toplam</td>
+              <td class="text-end fw-bold text-primary">{{ "%.2f"|format(sales | sum(attribute='total')) }} ₺</td></tr>
+            </tfoot>
+            {% endif %}
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Para Hareketi Modal -->
+<div class="modal fade" id="txnModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">Para Hareketi</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form method="POST" action="{{ url_for('cash.add_transaction', sid=session.id) }}">
+          <div class="mb-3">
+            <label class="form-label">İşlem Türü</label>
+            <select name="type" class="form-select">
+              <option value="in">Kasaya Para Giriş</option>
+              <option value="out">Kasadan Para Çıkış</option>
+              <option value="expense">Gider</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tutar (₺)</label>
+            <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Açıklama</label>
+            <input type="text" name="description" class="form-control">
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
